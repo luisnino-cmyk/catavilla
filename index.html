@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora • Lucho</title>
+  <meta name="description" content="Calculadora web ligera, accesible y responsive. Hecha con HTML, CSS y JS puro." />
+  <style>
+    :root{
+      --bg:#0f172a;         /* slate-900 */
+      --panel:#111827;      /* gray-900 */
+      --ink:#e5e7eb;        /* gray-200 */
+      --muted:#94a3b8;      /* slate-400 */
+      --accent:#22d3ee;     /* cyan-400 */
+      --accent-2:#34d399;   /* emerald-400 */
+      --danger:#f87171;     /* red-400 */
+      --btn:#1f2937;        /* gray-800 */
+      --btn-hover:#374151;  /* gray-700 */
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+    }
+    @media (prefers-color-scheme: light){
+      :root{
+        --bg:#f1f5f9;        /* slate-100 */
+        --panel:#ffffff;     /* white */
+        --ink:#0f172a;       /* slate-900 */
+        --muted:#475569;     /* slate-600 */
+        --btn:#e2e8f0;       /* slate-200 */
+        --btn-hover:#cbd5e1; /* slate-300 */
+        --shadow: 0 8px 20px rgba(2,6,23,.12);
+      }
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Inter, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol';
+      background:radial-gradient(1200px 800px at 80% -10%, rgba(34,211,238,.15), transparent),
+                 radial-gradient(1000px 700px at -10% 90%, rgba(52,211,153,.12), transparent),
+                 var(--bg);
+      color:var(--ink);
+      display:grid; place-items:center; padding:2rem;
+    }
+
+    .wrap{width:100%; max-width:380px}
+
+    .calc{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)) , var(--panel);
+      backdrop-filter:saturate(140%) blur(6px);
+      border-radius:1.25rem; box-shadow:var(--shadow);
+      overflow:hidden; border:1px solid rgba(255,255,255,.06);
+    }
+
+    .branding{display:flex; align-items:center; justify-content:space-between; padding:.9rem 1rem .2rem 1rem}
+    .branding .title{font-weight:700; letter-spacing:.2px}
+    .branding .dot{width:.5rem; height:.5rem; background:var(--accent); border-radius:50%; box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+
+    .screen{
+      font-variant-numeric:tabular-nums; text-align:right; padding:1rem; min-height:94px;
+      display:flex; flex-direction:column; gap:.25rem;
+      background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.06));
+      border-bottom:1px dashed rgba(255,255,255,.08);
+    }
+    .screen .history{color:var(--muted); font-size:.9rem; min-height:1.2em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .screen .value{font-size:2.4rem; font-weight:700}
+
+    .keys{display:grid; grid-template-columns:repeat(4, 1fr); gap:.6rem; padding:1rem}
+    button{
+      appearance:none; -webkit-tap-highlight-color:transparent;
+      background:var(--btn); color:var(--ink); border:0; border-radius:.9rem;
+      padding:1rem; font-size:1.1rem; font-weight:600;
+      box-shadow:inset 0 -2px 0 rgba(255,255,255,.03), 0 4px 10px rgba(0,0,0,.22);
+      transition:transform .05s ease, background .2s ease, box-shadow .2s ease;
+      cursor:pointer; outline-offset:3px
+    }
+    button:hover{background:var(--btn-hover)}
+    button:active{transform:translateY(1px)}
+
+    .op{background:linear-gradient(180deg, rgba(34,211,238,.18), rgba(34,211,238,.06)), var(--btn)}
+    .eq{background:linear-gradient(180deg, rgba(52,211,153,.25), rgba(52,211,153,.06)), var(--btn);}
+    .eq:focus-visible{outline:3px solid rgba(52,211,153,.5)}
+    .danger{background:linear-gradient(180deg, rgba(248,113,113,.20), rgba(248,113,113,.06)), var(--btn)}
+
+    .span-2{grid-column:span 2}
+    .foot{padding:.4rem 1rem 1rem; text-align:center; color:var(--muted); font-size:.85rem}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; background:rgba(255,255,255,.06); padding:.2rem .45rem; border-radius:.5rem}
+  </style>
+</head>
+<body>
+  <main class="wrap" aria-label="Calculadora">
+    <section class="calc" role="application" aria-label="Calculadora básica con teclado">
+      <div class="branding">
+        <div class="title">Calc <span style="color:var(--accent-2)">Pro</span></div>
+        <div class="dot" aria-hidden="true"></div>
+      </div>
+      <div class="screen" aria-live="polite">
+        <div class="history" id="history" title="Historial"></div>
+        <div class="value" id="display">0</div>
+      </div>
+      <div class="keys" id="keys">
+        <button class="danger" data-action="clear-all" title="Borrar todo (Esc)">AC</button>
+        <button class="danger" data-action="clear-entry" title="Borrar entrada (Supr)">CE</button>
+        <button class="danger" data-action="backspace" title="Borrar último (Backspace)">⌫</button>
+        <button class="op" data-op="/" title="Dividir (/)">÷</button>
+
+        <button data-num>7</button>
+        <button data-num>8</button>
+        <button data-num>9</button>
+        <button class="op" data-op="*" title="Multiplicar (*)">×</button>
+
+        <button data-num>4</button>
+        <button data-num>5</button>
+        <button data-num>6</button>
+        <button class="op" data-op="-" title="Restar (-)">−</button>
+
+        <button data-num>1</button>
+        <button data-num>2</button>
+        <button data-num>3</button>
+        <button class="op" data-op="+" title="Sumar (+)">+</button>
+
+        <button data-action="sign" title="Cambiar signo (±)">±</button>
+        <button data-num>0</button>
+        <button data-action="dot" title="Decimal (.)">.</button>
+        <button class="eq" data-action="equals" title="Igual (=)">=</button>
+      </div>
+      <div class="foot">
+        Soporta <span class="kbd">+, −, ×, ÷</span>, teclado y precisión de coma flotante corregida.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      const display = document.getElementById('display');
+      const history = document.getElementById('history');
+      const keys = document.getElementById('keys');
+
+      // Estado interno
+      let a = null;           // acumulador / operando A
+      let b = null;           // operando B (entrada actual cuando se pulsa =)
+      let op = null;          // operación pendiente
+      let overwrite = true;   // si la siguiente cifra reemplaza el display
+
+      const toNum = v => Number(v);
+      const fmt = (n) => {
+        if (!isFinite(n)) return 'Error';
+        // Evitar problemas de coma flotante
+        const rounded = Math.round(n * 1e12) / 1e12;
+        return rounded.toString();
+      };
+
+      const setDisplay = (val) => display.textContent = val;
+      const setHistory = (val) => history.textContent = val || '';
+
+      const inputDigit = (d) => {
+        if (display.textContent === 'Error') { a = b = op = null; setHistory(''); setDisplay('0'); }
+        if (overwrite || display.textContent === '0'){
+          setDisplay(d);
+          overwrite = false;
+        } else {
+          setDisplay(display.textContent + d);
+        }
+      };
+
+      const inputDot = () => {
+        if (overwrite){ setDisplay('0'); overwrite = false; }
+        if (!display.textContent.includes('.')) setDisplay(display.textContent + '.');
+      };
+
+      const toggleSign = () => {
+        if (display.textContent === '0' || display.textContent === 'Error') return;
+        if (display.textContent.startsWith('-')) setDisplay(display.textContent.slice(1));
+        else setDisplay('-' + display.textContent);
+      };
+
+      const clearAll = () => { a = b = op = null; overwrite = true; setDisplay('0'); setHistory(''); };
+      const clearEntry = () => { overwrite = true; setDisplay('0'); };
+      const backspace = () => {
+        if (overwrite) return;
+        const v = display.textContent;
+        if (v.length <= 1 || (v.length === 2 && v.startsWith('-'))) { setDisplay('0'); overwrite = true; }
+        else setDisplay(v.slice(0,-1));
+      };
+
+      const operate = (operator, x, y) => {
+        x = toNum(x); y = toNum(y);
+        switch(operator){
+          case '+': return x + y;
+          case '-': return x - y;
+          case '*': return x * y;
+          case '/': return y === 0 ? NaN : x / y;
+          default: return y;
+        }
+      };
+
+      const pressOp = (newOp) => {
+        if (display.textContent === 'Error'){ clearAll(); return; }
+        if (a === null){
+          a = toNum(display.textContent);
+        } else if (!overwrite){
+          // encadenar: a op display
+          const res = operate(op, a, toNum(display.textContent));
+          a = res;
+          setDisplay(fmt(res));
+        }
+        op = newOp;
+        overwrite = true;
+        setHistory(`${fmt(a)} ${symbol(op)}`);
+      };
+
+      const equals = () => {
+        if (display.textContent === 'Error'){ clearAll(); return; }
+        if (op === null){
+          // repetir última operación si existe a y b
+          if (a !== null && b !== null && typeof opLast === 'string'){
+            const res = operate(opLast, toNum(display.textContent), b);
+            setHistory(`${fmt(toNum(display.textContent))} ${symbol(opLast)} ${fmt(b)} =`);
+            setDisplay(fmt(res));
+            overwrite = true; a = res; return;
+          }
+          return;
+        }
+        if (!overwrite){ b = toNum(display.textContent); }
+        const res = operate(op, a, b ?? toNum(display.textContent));
+        setHistory(`${fmt(a)} ${symbol(op)} ${fmt(b ?? toNum(display.textContent))} =`);
+        setDisplay(fmt(res));
+        overwrite = true;
+        opLast = op; // para repetir con =
+        op = null; a = res;
+      };
+
+      const symbol = (operator) => ({'+':'+','-':'−','*':'×','/':'÷'}[operator] || operator);
+
+      // Eventos de clic
+      keys.addEventListener('click', (e)=>{
+        const t = e.target.closest('button'); if(!t) return;
+        if (t.hasAttribute('data-num')) return inputDigit(t.textContent.trim());
+        if (t.dataset.action === 'dot') return inputDot();
+        if (t.dataset.action === 'sign') return toggleSign();
+        if (t.dataset.action === 'clear-all') return clearAll();
+        if (t.dataset.action === 'clear-entry') return clearEntry();
+        if (t.dataset.action === 'backspace') return backspace();
+        if (t.dataset.action === 'equals') return equals();
+        if (t.dataset.op) return pressOp(t.dataset.op);
+      });
+
+      // Teclado
+      let opLast = null;
+      window.addEventListener('keydown', (e)=>{
+        const { key } = e;
+        if (/^[0-9]$/.test(key)) { inputDigit(key); return; }
+        if (key === '.' || key === ',') { inputDot(); e.preventDefault(); return; }
+        if (key === '+' || key === '-' || key === '*' || key === '/') { pressOp(key); return; }
+        if (key === 'Enter' || key === '=') { equals(); e.preventDefault(); return; }
+        if (key === 'Backspace') { backspace(); return; }
+        if (key === 'Delete') { clearEntry(); return; }
+        if (key === 'Escape') { clearAll(); return; }
+      });
+    })();
+  </script>
+</body>
+</html>
